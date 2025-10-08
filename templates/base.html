@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+  <title>Simple Eshop</title>
+  <style>.ux-nav{margin-bottom:20px}.btn-cstm{border-radius:6px}</style>
+</head>
+<body>
+<nav class="navbar navbar-light bg-light ux-nav">
+  <a class="navbar-brand" href="/">E-Shop</a>
+  <div>
+    <a class="nav-link d-inline" href="/">Products</a>
+    <a class="nav-link d-inline" href="/profile/">My Profile</a>
+    <a class="nav-link d-inline" href="/admin-dashboard/" id="admin-link" style="display:none">Admin</a>
+    <a class="nav-link d-inline" href="/login/" id="login-link">Login</a>
+    <a class="nav-link d-inline" href="/register/" id="register-link">Register</a>
+    <a class="nav-link d-inline" href="#" id="logout-link" style="display:none">Logout</a>
+  </div>
+</nav>
+
+<div class="container">
+  {% block content %}{% endblock %}
+</div>
+
+<script>
+const API_BASE = '/api/';
+function setToken(access, refresh) {
+  localStorage.setItem('es_access', access);
+  localStorage.setItem('es_refresh', refresh);
+  loadUser();
+}
+function clearToken() {
+  localStorage.removeItem('es_access');
+  localStorage.removeItem('es_refresh');
+  loadUser();
+}
+function getToken() { return localStorage.getItem('es_access'); }
+
+async function loadUser(){
+  const loginLink = document.getElementById('login-link');
+  const regLink = document.getElementById('register-link');
+  const logoutLink = document.getElementById('logout-link');
+  const adminLink = document.getElementById('admin-link');
+  const token = getToken();
+  if(!token) {
+    loginLink.style.display='inline';
+    regLink.style.display='inline';
+    logoutLink.style.display='none';
+    adminLink.style.display='none';
+  } else {
+    loginLink.style.display='none';
+    regLink.style.display='none';
+    logoutLink.style.display='inline';
+    logoutLink.onclick = (e)=>{ e.preventDefault(); clearToken(); window.location='/'; }
+    // check if superuser
+    try {
+      const r = await fetch(API_BASE + 'accounts/me/', { headers: { 'Authorization': 'Bearer '+token }});
+      if(r.ok){
+        const data = await r.json();
+        if(data.is_superuser) adminLink.style.display='inline';
+      } else { clearToken(); }
+    } catch(e) { console.error(e); }
+  }
+}
+loadUser();
+</script>
+{% block js %}{% endblock %}
+</body>
+</html>

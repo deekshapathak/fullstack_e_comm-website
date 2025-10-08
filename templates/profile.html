@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<div id="product-box"></div>
+{% endblock %}
+{% block js %}
+<script>
+    async function loadProduct() {
+        const id = window.location.pathname.split('/product/')[1].replace('/', '');
+        const r = await fetch(`/api/products/${id}/`);
+        if (!r.ok) { document.getElementById('product-box').innerText = 'Product not found'; return; }
+        const p = await r.json();
+        const img = p.image_url || 'https://via.placeholder.com/300';
+        document.getElementById('product-box').innerHTML = `
+    <div class="row">
+      <div class="col-md-6"><img src="${img}" class="img-fluid"></div>
+      <div class="col-md-6">
+        <h3>${p.name}</h3>
+        <p>${p.description}</p>
+        <p>₹${p.price} | Stock: ${p.stock}</p>
+        <input type="number" id="qty" value="1" min="1" class="form-control" style="width:120px;display:inline-block">
+        <button id="addBtn" class="btn btn-success btn-cstm">Add to cart</button>
+      </div>
+    </div>`;
+        document.getElementById('addBtn').onclick = async () => {
+            const qty = parseInt(document.getElementById('qty').value || 1);
+            const token = getToken();
+            if (!token) { alert('Please login first'); window.location = '/login/'; return; }
+            const res = await fetch('/api/orders/cart/', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ product_id: p.id, quantity: qty })
+            });
+            if (res.ok) { alert('Added to cart'); window.location = '/profile/'; } else { const err = await res.json(); alert(JSON.stringify(err)); }
+        }
+    }
+    loadProduct();
+</script>
+{% endblock %}
